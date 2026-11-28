@@ -55,8 +55,7 @@ struct DevToolsView: View {
         }
         .trashConfirmation($trashRequest) { req in
             checked.subtract(req.context)
-            let ids = req.context.union(store.itemIDs(touching: req.paths))
-            Task { await store.scan(only: ids) }
+            Task { await store.remove(paths: req.paths) }
         }
     }
 

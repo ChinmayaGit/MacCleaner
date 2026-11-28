@@ -49,6 +49,41 @@ final class AppsStore: ObservableObject {
         await measure([fresh], trackProgress: false)
     }
 
+    func remove(paths: [String], appIDs: Set<String>) async {
+        let fm = FileManager.default
+        let gone = paths.filter { !fm.fileExists(atPath: $0) }
+        guard !gone.isEmpty else { return }
+
+        var toMeasure: Set<String> = []
+        for id in appIDs {
+            guard let idx = apps.firstIndex(where: { $0.id == id }) else { continue }
+            if !fm.fileExists(atPath: apps[idx].appPath) {
+                apps.remove(at: idx)
+                continue
+            }
+            apps[idx].related.removeAll { r in
+                (gone.contains { r.path == $0 || r.path.hasPrefix($0 + "/") }) && !fm.fileExists(atPath: r.path)
+            }
+            for r in apps[idx].related where gone.contains(where: { $0.hasPrefix(r.path + "/") }) {
+                toMeasure.insert(r.path)
+            }
+            if gone.contains(where: { $0.hasPrefix(apps[idx].appPath + "/") }) {
+                toMeasure.insert(apps[idx].appPath)
+            }
+        }
+
+        guard !toMeasure.isEmpty else { return }
+        await Measure.run(Array(toMeasure)) { path, size in
+            for id in appIDs {
+                guard let i = self.apps.firstIndex(where: { $0.id == id }) else { continue }
+                if self.apps[i].appPath == path { self.apps[i].appSize = size }
+                if let j = self.apps[i].related.firstIndex(where: { $0.path == path }) {
+                    self.apps[i].related[j].size = size
+                }
+            }
+        }
+    }
+
     private func measure(_ list: [AppInfo], trackProgress: Bool = true) async {
         var owners: [String: [String]] = [:]
         for app in list {

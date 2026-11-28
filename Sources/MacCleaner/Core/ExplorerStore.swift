@@ -52,6 +52,19 @@ final class ExplorerStore: ObservableObject {
         load()
     }
 
+    func remove(paths: [String]) {
+        let fm = FileManager.default
+        let gone = Set(paths.filter { !fm.fileExists(atPath: $0) })
+        guard !gone.isEmpty else { return }
+        entries.removeAll { gone.contains($0.path) }
+        for p in gone {
+            cache.removeValue(forKey: p)
+            for key in cache.keys where p.hasPrefix(key + "/") {
+                cache.removeValue(forKey: key)
+            }
+        }
+    }
+
     private func load() {
         loadedOnce = true
         task?.cancel()

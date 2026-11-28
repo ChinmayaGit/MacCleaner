@@ -45,7 +45,7 @@ struct AppsView: View {
         }
         .task { if store.apps.isEmpty { await store.scan() } }
         .trashConfirmation($trashRequest) { req in
-            for id in req.context { Task { await store.refresh(id) } }
+            Task { await store.remove(paths: req.paths, appIDs: req.context) }
         }
     }
 

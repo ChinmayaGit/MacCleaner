@@ -59,6 +59,31 @@ final class DevToolsStore: ObservableObject {
         }
     }
 
+    func remove(paths: [String]) async {
+        let fm = FileManager.default
+        let gone = paths.filter { !fm.fileExists(atPath: $0) }
+        guard !gone.isEmpty else { return }
+
+        var toMeasure: [String: [String]] = [:]
+        for id in Array(sizes.keys) {
+            sizes[id]?.removeAll { ps in
+                (gone.contains { ps.path == $0 || ps.path.hasPrefix($0 + "/") }) && !fm.fileExists(atPath: ps.path)
+            }
+            for ps in sizes[id] ?? [] where gone.contains(where: { $0.hasPrefix(ps.path + "/") }) {
+                toMeasure[ps.path, default: []].append(id)
+            }
+        }
+
+        guard !toMeasure.isEmpty else { return }
+        await Measure.run(Array(toMeasure.keys)) { path, size in
+            for id in toMeasure[path] ?? [] {
+                if let i = self.sizes[id]?.firstIndex(where: { $0.path == path }) {
+                    self.sizes[id]?[i].size = size
+                }
+            }
+        }
+    }
+
     // MARK: Queries
 
     func paths(_ item: CleanupItem) -> [PathSize] { sizes[item.id] ?? [] }

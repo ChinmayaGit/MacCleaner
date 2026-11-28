@@ -76,9 +76,9 @@ struct ExplorerView: View {
         }
         .navigationTitle("Disk Explorer")
         .onAppear { store.loadIfNeeded() }
-        .trashConfirmation($trashRequest) { _ in
+        .trashConfirmation($trashRequest) { req in
             selection = []
-            store.reload()
+            store.remove(paths: req.paths)
         }
     }
 

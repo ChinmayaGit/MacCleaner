@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="icon/clean.png" alt="MacCleaner Logo" width="68" />
+</p>
+
 # MacCleaner
 
 A native macOS app (SwiftUI, macOS 14+) that shows what's using your disk, especially developer

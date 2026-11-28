@@ -166,6 +166,11 @@ struct BreakdownView: View {
             entries = await Sizer.children(of: path)
             loading = false
         }
+        .onReceive(NotificationCenter.default.publisher(for: .pathsTrashed)) { note in
+            guard let trashed = note.object as? [String] else { return }
+            let gone = Set(trashed)
+            entries.removeAll { gone.contains($0.path) && !FileManager.default.fileExists(atPath: $0.path) }
+        }
     }
 }
 
@@ -244,9 +249,18 @@ struct TrashConfirmation: ViewModifier {
             working = false
             failures = f
             showFailures = !f.isEmpty
+            let failed = Set(f.map(\.path))
+            let trashed = req.paths.filter { !failed.contains($0) }
+            if !trashed.isEmpty {
+                NotificationCenter.default.post(name: .pathsTrashed, object: trashed)
+            }
             onFinished(req)
         }
     }
+}
+
+extension Notification.Name {
+    static let pathsTrashed = Notification.Name("MacCleaner.pathsTrashed")
 }
 
 extension View {
