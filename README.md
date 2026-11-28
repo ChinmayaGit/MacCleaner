@@ -1,5 +1,5 @@
 <p align="left">
-  <img src="icon/clean.png" alt="MacCleaner Logo" width="68" />
+  <img src="icon/clean.png" alt="MacCleaner Logo" width="68it " />
 </p>
 
 # MacCleaner
